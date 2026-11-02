@@ -206,17 +206,12 @@ sub get_ip {
 }
 
 sub get_essid {
-    my ($iface, $socket) = @_;
-    my $ssid_buff = "0"x32;
-    my $ssid_info = pack("a16pSS", $iface, $ssid_buff, 32 , 0);
-    ioctl($socket, $SIOCGIWESSID, $ssid_info) || return undef;
-    my ($if,           # interface name
-        $ssid_pointer, # ssid pointer
-        $ssid_length,  # ssid length
-        $ssid_flags    # ssid flag
-    ) = unpack("a16pSS", $ssid_info);
-    return undef unless $ssid_length;
-    return substr($ssid_pointer, 0, $ssid_length);
+    my ($iface) = @_;
+    open(my $fh, '-|', 'iw', 'dev', $iface, 'link') or return undef;
+    while (<$fh>) {
+        return $1 if /^\s*SSID:\s*(.+?)\s*$/;
+    }
+    return undef;
 }
 
 sub find_wireless_device {
@@ -366,7 +361,7 @@ sub network {
     my $dev = find_wireless_device();
     return unless defined $dev;
     my $socket = create_socket();
-    my $essid = get_essid($dev, $socket);
+    my $essid = get_essid($dev);
     return json("network", "$icon{wifi} No wireless networks found", "ff2a2a") unless defined $essid;
     my $ip = get_ip($dev, $socket);
     return json("network", "$icon{wifi} Connecting to $essid", "ff8000") unless defined $ip;
