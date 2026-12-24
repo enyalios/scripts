@@ -98,6 +98,7 @@ sub do_drawing {
     $context->select_font_face($font, "normal", "normal");
     $context->set_font_size($font_size);
     my $line_height = $context->font_extents()->{height};
+    $max_lines = int($screen_height / $line_height + .1) unless $max_lines;
     my $bar_height = $line_height*.8;
     my $bar_width = $screen_width*.8;
     my $bar_padding = $line_height*.1;
