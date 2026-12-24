@@ -30,6 +30,7 @@ my %icon = (
     battery4 => "\x{f240}",
     bright   => "\x{f26c}",
     camera   => "\x{f03d}",
+    keyboard => "\x{f11c}",
     unknown  => "\x{f128}",
     # one icon if the same for day and night
     # an array with "day icon", "night icon" if different
@@ -141,6 +142,7 @@ my $click_commands = {
     #         1 => "firefox -new-tab 'https://www.wunderground.com/cgi-bin/findweather/getForecast?query=61874'",
     #         3 => "firefox -new-tab 'https://radar.weather.gov/Conus/Loop/centgrtlakes_loop.gif'",
     #     },
+    "keyboard" => "/home/enyalios/bin/keyboard",
 };
 my $count = 0;
 my %traffic;
@@ -427,6 +429,10 @@ sub cctv {
     return json("cctv", "$icon{camera} $alerts", "dd4444");
 }
 
+sub keyboard {
+    return json("keyboard", "$icon{keyboard}");
+}
+
 
 $| = 1;
 print "{\"version\":1,\"click_events\":true}\n[\n" if $output eq "json";
@@ -448,7 +454,7 @@ if($pid) {
                 weather(),
                 battery($battery),
                 watts($battery),
-                date()
+                date(),
             );
             print $string unless $benchmark;
             print "]," if $output eq "json";
