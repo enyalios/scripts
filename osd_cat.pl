@@ -97,7 +97,7 @@ sub calc_max_lines {
     my $context = Cairo::Context->create($surface);
     $context->select_font_face($font, "normal", "normal");
     $context->set_font_size($font_size);
-    return int($screen_height / $context->font_extents()->{height} + .1);
+    return int(($screen_height - $offset) / $context->font_extents()->{height} + .1);
 }
 
 sub truncate_lines {
