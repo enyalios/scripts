@@ -16,7 +16,7 @@ my $indent = 20;
 my $outline = 1;
 my $ocolor = "#000000";
 my $delay = 5;
-my $max_lines = 5;
+my $max_lines; # undef = fill the screen
 my $bar = undef;
 my $screen_width = 0;
 my $screen_height = 0;
@@ -39,7 +39,7 @@ sub parse_args {
         'outline|O=i'      => \$outline,
         'outlinecolor|u=s' => \$ocolor,
         'percentage|P=i'   => \$bar,
-        'help|h'           => sub { print_help() }, 
+        'help|h'           => sub { print_help() },
     );
     $color = Gtk3::Gdk::RGBA::parse($color);
     $ocolor = Gtk3::Gdk::RGBA::parse($ocolor);
@@ -52,13 +52,13 @@ Display FILE, or standard input, on top of display.
 
   -p --pos (top|middle|bottom)    vertical position
   -o --offset <offset>            vertical offset
-  -A --align (left|center|right)  horizontal position 
+  -A --align (left|center|right)  horizontal position
   -i --indent <offset>            horizontal offset
   -f --font <font>                font to use
   -z --size <size>                font size
   -c --color <color>              font color
   -d --delay <delay>              duration to display for
-  -l --lines <lines>              max lines to display
+  -l --lines <count>              display only <count> lines
   -O --outline <outline>          outline thickness
   -u --outlinecolor <color>       outline color
   -P --percentage <percent>       draw a progress bar
@@ -91,6 +91,19 @@ sub window_setup {
     $window->move(0, 0);
 }
 
+sub calc_max_lines {
+    # measure the font on a throwaway surface, since nothing is drawn yet
+    my $surface = Cairo::ImageSurface->create('argb32', 1, 1);
+    my $context = Cairo::Context->create($surface);
+    $context->select_font_face($font, "normal", "normal");
+    $context->set_font_size($font_size);
+    return int($screen_height / $context->font_extents()->{height} + .1);
+}
+
+sub truncate_lines {
+    @lines = @lines[-$max_lines .. -1] if @lines > $max_lines;
+}
+
 sub do_drawing {
     my ($widget, $context, $ref_status) = @_;
     $context->set_source_rgba(0, 0, 0, 0);
@@ -98,14 +111,12 @@ sub do_drawing {
     $context->select_font_face($font, "normal", "normal");
     $context->set_font_size($font_size);
     my $line_height = $context->font_extents()->{height};
-    $max_lines = int($screen_height / $line_height + .1) unless $max_lines;
     my $bar_height = $line_height*.8;
     my $bar_width = $screen_width*.8;
     my $bar_padding = $line_height*.1;
     my $bar_top_margin = $line_height*.5;
     my $line_num = 1;
     for(@lines) {
-        $_ = Encode::decode('UTF-8', $_);
         my $x = $indent;
         my $width = $context->text_extents($_)->{x_advance};
         if($align eq "right" || $align eq "r") {
@@ -172,10 +183,13 @@ $timer = Glib::Timeout->add($delay * 1000, sub { Gtk3->main_quit });
 $window->add($darea);
 
 window_setup($window);
+$max_lines ||= calc_max_lines();
 
 if(@ARGV) {
     require File::Slurper;
+    # read_text already decodes UTF-8
     push @lines, split '\n', File::Slurper::read_text($_) for @ARGV;
+    truncate_lines();
 } else {
     require IO::Select;
     my $s = IO::Select->new();
@@ -187,20 +201,20 @@ if(@ARGV) {
             $timer = Glib::Timeout->add($delay * 1000, sub { Gtk3->main_quit });
 
             # read from STDIN until it would block
-            my $buffer;
+            my $buffer = '';
             while($s->can_read(0) && sysread(STDIN, $_, 1024)) {
                 $buffer .= $_;
             }
 
             # add new lines to @lines, then truncate to $max_lines
-            push @lines, split '\n', $buffer;
-            @lines = @lines[-$max_lines .. -1] if @lines > $max_lines;
+            push @lines, map { Encode::decode('UTF-8', $_) } split /\n/, $buffer;
+            truncate_lines();
 
             # trigger the screen to redraw
             $darea->queue_draw();
 
-            # return true to keep the watch active
-            return 1;
+            # keep the watch active until end of input
+            return $buffer ne '';
         });
 }
 
@@ -209,6 +223,4 @@ Gtk3->main;
 
 # TODO
 #
-# - make -l default to the max that fits on the screen
-# - make -l do something when given a FILE
 # - maybe support --barmode=(percentage|slider) modes?
