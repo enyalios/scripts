@@ -1,0 +1,37 @@
+#!/usr/bin/perl
+# a script for cycling through workspaces in i3
+
+use strict;
+use warnings;
+use JSON;
+use Data::Dumper;
+
+my $command = $ARGV[0];
+my $tree = JSON::decode_json join "", `i3-msg -t get_workspaces`;
+my ($current, $workspace, $output, %seen);
+for(@$tree) {
+    if($_->{focused}) {
+        $current = $_->{num};
+        $output = $_->{output};
+    }
+}
+for(@$tree) {
+    $seen{$_->{name}} = 1 if $_->{output} ne $output;
+}
+$workspace = $current;
+if($command eq "next") {
+    while(1) {
+        $workspace++;
+        exit if $workspace > 8;
+        last unless $seen{$workspace};
+    }
+} elsif($command eq "prev") {
+    while(1) {
+        $workspace--;
+        exit if $workspace < 1;
+        last unless $seen{$workspace};
+    }
+} else {
+    die "unknown command: $command\n";
+}
+system qw"i3-msg workspace", $workspace;
