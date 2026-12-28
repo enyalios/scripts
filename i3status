@@ -65,6 +65,7 @@ my %icon = (
     "Fog/Mist"                       => "\x{f75f}",
     "Fog/Mist and Breezy"            => "\x{f72e}\x{f75f}",
     "Fog/Mist and Windy"             => "\x{f72e}\x{f75f}",
+    "Freezing Fog"                   => "\x{f2dc}\x{f75f}",
     "Sky Obscured with Haze"         => "\x{f75f}",
     "Light Snow"                     => "\x{f2dc}",
     "Light Snow and Breezy"          => "\x{f72e}\x{f2dc}",
